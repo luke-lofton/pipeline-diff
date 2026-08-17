@@ -51,8 +51,12 @@ export function FileDrop({ label, hint, file, onPick, disabled }: Props) {
           accept(event.dataTransfer.files[0]);
         }}
         className={[
-          "relative rounded-2xl border-2 border-dashed transition-colors",
-          dragging ? "border-accent bg-accent-soft" : "border-line bg-surface",
+          "relative h-full rounded-2xl transition-colors",
+          // Dashed only while empty: once a file is in, it is a filled card, not a target.
+          file
+            ? "border border-hairline bg-surface shadow-card"
+            : "border border-dashed border-line bg-surface/60",
+          dragging ? "border-accent bg-accent-soft" : "",
           disabled ? "opacity-60" : "",
         ].join(" ")}
       >
@@ -70,25 +74,24 @@ export function FileDrop({ label, hint, file, onPick, disabled }: Props) {
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
           aria-describedby={describedBy}
-          className="flex w-full flex-col items-start gap-1 rounded-2xl px-5 py-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex h-full w-full flex-col items-start gap-1 rounded-2xl px-5 py-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <span className="text-xs font-semibold uppercase tracking-wider text-accent">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
             {label}
           </span>
 
           {file ? (
             <>
-              <span className="mt-1 break-all text-sm font-medium leading-snug text-ink">
+              <span className="mt-0.5 line-clamp-2 break-all text-sm font-medium leading-snug text-ink">
                 {file.name}
               </span>
-              <span className="tnum text-xs text-muted">
-                {week ? `Week of ${formatWeek(week)} · ` : ""}
-                {(file.size / 1024).toFixed(0)} KB
+              <span className="tnum mt-auto pt-1 text-xs text-muted">
+                {week ? `Week of ${formatWeek(week)}` : `${(file.size / 1024).toFixed(0)} KB`}
               </span>
             </>
           ) : (
             <>
-              <span className="mt-1 text-sm font-medium text-ink">Drop the file here</span>
+              <span className="mt-0.5 text-sm font-medium text-ink">Drop the file here</span>
               <span id={describedBy} className="text-xs text-muted">
                 {hint}
               </span>
@@ -104,7 +107,8 @@ export function FileDrop({ label, hint, file, onPick, disabled }: Props) {
               setRejected(null);
               if (inputRef.current) inputRef.current.value = "";
             }}
-            className="absolute right-3 top-3 rounded-lg px-2 py-1 text-xs text-muted hover:bg-sunken hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label={`Clear ${label} file`}
+            className="absolute right-2.5 top-2.5 rounded-lg px-2 py-1 text-xs text-faint transition-colors hover:bg-sunken hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             Clear
           </button>

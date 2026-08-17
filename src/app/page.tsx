@@ -92,11 +92,11 @@ export default function Page() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
-      <header className="mb-8 flex items-start justify-between gap-4">
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
+      <header className="mb-7 flex items-start justify-between gap-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Pipeline Diff</h1>
-          <p className="mt-1 max-w-lg text-sm leading-relaxed text-muted">
+          <h1 className="text-xl font-semibold tracking-tight text-ink">Pipeline Diff</h1>
+          <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted">
             Drop in last week&rsquo;s report and this week&rsquo;s. Every key date that moved gets
             marked in red, with a summary sheet to review before it goes out.
           </p>
@@ -104,7 +104,7 @@ export default function Page() {
         <ThemeToggle />
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid items-stretch gap-3 sm:grid-cols-2">
         <FileDrop
           label="Last week"
           hint="The report you sent out previously"
@@ -121,9 +121,9 @@ export default function Page() {
 
       {looksSwapped ? (
         <Callout tone="warn" title="These look like they are in the wrong order.">
-          The file in <strong>Last week</strong> is dated later than the one in{" "}
-          <strong>This week</strong>, which would report every change backwards. Swap them if that
-          is not deliberate.
+          The file in <strong className="font-medium">Last week</strong> is dated later than the one
+          in <strong className="font-medium">This week</strong>, which would report every change
+          backwards. Swap them if that is not deliberate.
         </Callout>
       ) : null}
 
@@ -133,15 +133,15 @@ export default function Page() {
         </Callout>
       ) : null}
 
-      <div className="mt-6">
+      <div className="mt-4">
         {state.status === "idle" && !previousFile && !currentFile ? (
-          <p className="rounded-2xl border border-dashed border-line px-5 py-8 text-center text-sm text-muted">
+          <p className="py-6 text-center text-xs text-faint">
             Both files stay on this machine. Nothing is uploaded.
           </p>
         ) : null}
 
         {state.status === "working" ? (
-          <p className="px-1 text-sm text-muted">Comparing&hellip;</p>
+          <p className="py-6 text-center text-sm text-muted">Comparing&hellip;</p>
         ) : null}
 
         {state.status === "error" ? (
@@ -151,22 +151,22 @@ export default function Page() {
         ) : null}
 
         {state.status === "done" ? (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <Results diff={state.outcome.diff} />
 
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-sunken px-4 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-hairline bg-sunken px-4 py-3.5">
+              <span className="min-w-0 flex-1 break-all text-xs leading-relaxed text-muted">
+                {state.outcome.filename}
+              </span>
               <button
                 type="button"
                 onClick={download}
                 disabled={saving}
-                className="rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 style={{ ["--tw-ring-offset-color" as string]: "var(--sunken)" }}
               >
                 {saving ? "Building the file…" : "Download marked workbook"}
               </button>
-              <span className="min-w-0 break-all text-xs text-muted">
-                {state.outcome.filename}
-              </span>
             </div>
           </div>
         ) : null}
@@ -184,8 +184,8 @@ function Callout({
 }) {
   return (
     <div
-      className={`mt-4 rounded-xl border px-4 py-3 ${
-        tone === "error" ? "border-mark bg-mark-soft" : "border-line bg-sunken"
+      className={`mt-3 rounded-xl border px-4 py-3 ${
+        tone === "error" ? "border-mark/40 bg-mark-soft" : "border-hairline bg-sunken"
       }`}
     >
       <p className={`text-sm font-medium ${tone === "error" ? "text-mark" : "text-ink"}`}>
