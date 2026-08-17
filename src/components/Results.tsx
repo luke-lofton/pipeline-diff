@@ -2,6 +2,8 @@
 
 import type { DateChange, DiffResult, SiteListing } from "@/lib/types";
 
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
 function Stat({ value, label, tone }: { value: number; label: string; tone?: "mark" }) {
   return (
     <div className="rounded-xl border border-line bg-surface px-4 py-3">
@@ -107,10 +109,16 @@ export function Results({ diff }: { diff: DiffResult }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat value={marked.length} label="dates changed" tone="mark" />
-        <Stat value={bySite.size} label="sites affected" />
-        <Stat value={diff.counts.sitesCompared} label="sites compared" />
-        <Stat value={diff.newSites.length} label="new sites" />
+        <Stat value={marked.length} label={plural(marked.length, "date changed", "dates changed")} tone="mark" />
+        <Stat value={bySite.size} label={plural(bySite.size, "site affected", "sites affected")} />
+        <Stat
+          value={diff.counts.sitesCompared}
+          label={plural(diff.counts.sitesCompared, "site compared", "sites compared")}
+        />
+        <Stat
+          value={diff.newSites.length}
+          label={plural(diff.newSites.length, "new site", "new sites")}
+        />
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-line bg-surface">
