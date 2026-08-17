@@ -20,8 +20,8 @@ export function canonicalHeader(raw: unknown): string {
 /**
  * Match key for a site row.
  *
- * Store names wrap across lines and sometimes carry stray double spaces
- * ("North Versailes, PA \n(Lincoln Hwy)"), so whitespace is collapsed before comparing.
+ * Store names wrap across lines and sometimes carry a stray double space before the newline,
+ * so whitespace is collapsed before comparing.
  * Punctuation is kept — it distinguishes municipalities — but case is not.
  */
 export function siteKey(raw: unknown): string {

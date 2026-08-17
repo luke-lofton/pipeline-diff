@@ -101,8 +101,9 @@ async function main() {
   }
 
   {
-    // The North Versailles case: present last week with blank dates, now scheduled.
-    const previous: SiteSpec = { stand: "", name: "Later, PA\n(Lincoln Hwy)", address: "505 Lincoln Hwy" };
+    // Present last week with blank dates, now scheduled. The case most easily got wrong:
+    // this is a change, not a new site.
+    const previous: SiteSpec = { stand: "", name: "Later, PA\n(Second St)", address: "40 Second St" };
     const current: SiteSpec = {
       ...previous,
       constStart: d(2027, 4, 12),
@@ -170,8 +171,8 @@ async function main() {
   section("Row matching (the trap)");
 
   {
-    // Schaumburg: address corrected, dates identical. An address key would report this as a
-    // removal plus a new site.
+    // Address corrected, dates identical. An address key would report this as a removal
+    // plus a new site.
     const diff = await diffOf([base], [{ ...base, address: "177 Corrected St" }]);
     eq("address change alone produces no marks", diff.counts.marked, 0);
     eq("  no phantom new site", diff.newSites.length, 0);
@@ -179,7 +180,7 @@ async function main() {
   }
 
   {
-    // North Versailles: address corrected AND dates moved. An address key would lose the marks.
+    // Address corrected AND dates moved. An address key would lose the marks entirely.
     const diff = await diffOf(
       [base],
       [{ ...base, address: "298 Corrected St", constStart: d(2026, 9, 15) }],
@@ -198,8 +199,8 @@ async function main() {
   }
 
   {
-    const messy: SiteSpec = { ...base, name: "Spaced, PA \n(Lincoln Hwy)" };
-    const tidy: SiteSpec = { ...base, name: "Spaced, PA (Lincoln Hwy)", opening: d(2027, 2, 2) };
+    const messy: SiteSpec = { ...base, name: "Spaced, PA \n(Third St)" };
+    const tidy: SiteSpec = { ...base, name: "Spaced, PA (Third St)", opening: d(2027, 2, 2) };
     const diff = await diffOf([messy], [tidy]);
     eq("whitespace and newline differences in the name still match", diff.counts.marked, 1);
   }

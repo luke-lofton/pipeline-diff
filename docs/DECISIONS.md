@@ -40,9 +40,9 @@ deploy means the question does not have to be settled to get value from the tool
 incorrect report:
 
 - **`Stand #` is blank on 56 of ~149 rows** — sites without an assigned number. Unusable.
-- **`Address` gets edited.** In the 8.7 → 8.14 pair, Schaumburg IL went `151 → 177 Barrington
-  Rd` and North Versailles PA went `505 → 298 Lincoln Hwy`. An address key reports each as a
-  removal plus a new site, and reports none of the date movement.
+- **`Address` gets edited.** Two sites had their street number corrected in the validation
+  pair alone — one with unchanged dates, one whose dates had also moved. An address key reports
+  each as a removal plus a new site, and reports none of the date movement.
 
 `Store Name` is unique across every row of both sample files (148/148 and 149/149).
 

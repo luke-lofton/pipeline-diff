@@ -97,7 +97,7 @@ Filename carries both dates so outputs never collide.
 - `[verify]` `Building Drop` → `N/A` produces no red mark but does produce a summary note.
 - `[verify]` A site present only in this week produces no red marks.
 - `[smoke]` The real 8.7 → 8.14 pair reproduces **all 32 manual marks** and flags the
-  Yorkville Building Drop change that was missed by hand. Run locally; these files are work
+  one Building Drop change that was missed by hand. Run locally; these files are work
   data and are never committed.
 - `[manual]` The downloaded file opens in Excel with **no repair prompt**.
 - `[manual]` Light and dark themes both legible; the page does not scroll when there is
