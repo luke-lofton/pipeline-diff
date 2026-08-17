@@ -96,6 +96,10 @@ Filename carries both dates so outputs never collide.
 - `[verify]` A duplicate store name raises an error rather than producing a report.
 - `[verify]` `Building Drop` → `N/A` produces no red mark but does produce a summary note.
 - `[verify]` A site present only in this week produces no red marks.
+- `[verify]` The autofilter criteria and `filterMode` survive into the output, with **no
+  undeclared namespace prefix** and `sheetPr`/`autoFilter` in schema order — either mistake
+  makes Excel offer to repair the file.
+- `[verify]` Filter patching **fails closed**: unexpected input returns the workbook untouched.
 - `[smoke]` The real 8.7 → 8.14 pair reproduces **all 32 manual marks** and flags the
   one Building Drop change that was missed by hand. Run locally; these files are work
   data and are never committed.
@@ -105,11 +109,11 @@ Filename carries both dates so outputs never collide.
 
 ## Known limitations
 
-- **The autofilter's criteria are not carried over.** The report goes out filtered to hide
-  `Open (Archive)` stores. Those rows **stay hidden** in the output — verified on the real file,
-  and pinned by a check — but Excel will show the filter dropdowns without the active-filter
-  funnel. Also dropped: printer settings (orientation and margins survive) and a leftover
-  Datarails defined name. See `DECISIONS.md` for why this was accepted rather than patched.
+- **Printer settings are dropped** (`printerSettings1.bin`); page orientation and margins
+  survive in `pageSetup`. A leftover Datarails defined name is also dropped.
+- The autofilter **is** carried across — criteria, `filterMode` and the sheet-scoped
+  `_xlnm._FilterDatabase` name — by patching the XML after ExcelJS writes. It fails closed:
+  anything unexpected yields the untouched output. See `preserve-filter.ts` and `DECISIONS.md`.
 - **A renamed store reads as one removed site plus one new site**, since matching is by name.
   It surfaces on the summary sheet rather than silently.
 

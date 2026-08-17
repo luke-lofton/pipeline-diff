@@ -1,5 +1,7 @@
 import ExcelJS from "exceljs";
+import { strFromU8, unzipSync } from "fflate";
 import { compareSheets } from "../src/lib/compare";
+import { applyFilterState, extractFilterState } from "../src/lib/preserve-filter";
 import { applyDiff, CHANGES_SHEET, markCellRed, outputFilename, RED } from "../src/lib/mark";
 import { loadWorkbook, parseSheet } from "../src/lib/workbook";
 import { PipelineDiffError, WATCHED_LABELS, type DiffResult } from "../src/lib/types";
@@ -510,6 +512,115 @@ async function main() {
       "applying twice yields one Changes sheet",
       names.filter((name) => name === CHANGES_SHEET).length,
       1,
+    );
+  }
+
+  // ---------------------------------------------------------------- filter preservation
+  section("Autofilter preservation");
+
+  {
+    const sites: SiteSpec[] = [
+      { ...base, name: "Archived, IL\n(Old St)", address: "1 Old St", devStatus: "Open (Archive)", hidden: true },
+      { ...base, name: "Visible, IL\n(New St)", address: "2 New St", devStatus: "Entitlement" },
+    ];
+    const filtered = { appliedFilter: ["Construction", "Entitlement"] };
+    const previousBuffer = await buildWorkbookBuffer(sites, filtered);
+    const currentBuffer = await buildWorkbookBuffer(
+      sites.map((s) => (s.name.startsWith("Visible") ? { ...s, opening: d(2027, 3, 3) } : s)),
+      filtered,
+    );
+
+    // The fixture must actually carry an applied filter, or the checks below prove nothing.
+    const sourceState = extractFilterState(currentBuffer, "Summary Table");
+    check("the fixture carries an applied filter (guards the checks below)", sourceState !== null);
+    eq("  filterMode is set on the source", sourceState?.filterMode, true);
+
+    const previousLoaded = await loadWorkbook(previousBuffer);
+    const currentLoaded = await loadWorkbook(currentBuffer);
+    const diff = compareSheets(previousLoaded.parsed, currentLoaded.parsed);
+    applyDiff(currentLoaded.workbook, currentLoaded.sheet, diff, {
+      previousName: "a.xlsx",
+      currentName: "b.xlsx",
+    });
+    const written = await currentLoaded.workbook.xlsx.writeBuffer();
+
+    // What ExcelJS alone produces — the behaviour being fixed.
+    const before = extractFilterState(Buffer.from(written), "Summary Table");
+    check("ExcelJS alone loses the criteria (guards the fix below)", before === null);
+
+    const patched = Buffer.from(
+      applyFilterState(new Uint8Array(written as ArrayBuffer), "Summary Table", sourceState!),
+    );
+    const after = extractFilterState(patched, "Summary Table");
+    check("the criteria survive into the output", after !== null);
+    eq("  filterMode survives", after?.filterMode, true);
+    check(
+      "  the filtered-out value is listed in the criteria",
+      (after?.autoFilter ?? "").includes('val="Entitlement"'),
+      after?.autoFilter,
+    );
+
+    // The trap: copying `xr:uid` verbatim into a root that never declares `xr` is exactly what
+    // makes Excel offer to repair the file.
+    check(
+      "  no namespaced attributes are carried across",
+      !/\s[A-Za-z_][\w.-]*:[A-Za-z_][\w.-]*\s*=/.test(after?.autoFilter ?? ""),
+      after?.autoFilter,
+    );
+
+    const sheetXml = strFromU8(unzipSync(new Uint8Array(patched))["xl/worksheets/sheet1.xml"]);
+    const undeclared = [...sheetXml.matchAll(/<[A-Za-z]+\b[^>]*?\s([A-Za-z_][\w.-]*):[A-Za-z_][\w.-]*=/g)]
+      .map((m) => m[1])
+      .filter((prefix) => prefix !== "xmlns")
+      .filter((prefix) => !new RegExp(`xmlns:${prefix}=`).test(sheetXml));
+    eq("  every namespace prefix used in the sheet is declared", [...new Set(undeclared)], []);
+
+    check("  sheetPr is the first child of worksheet", /<worksheet\b[^>]*><sheetPr\b/.test(sheetXml));
+    check(
+      "  autoFilter still sits after sheetData",
+      sheetXml.indexOf("</sheetData>") < sheetXml.indexOf("<autoFilter"),
+    );
+
+    const workbookXml = strFromU8(unzipSync(new Uint8Array(patched))["xl/workbook.xml"]);
+    check(
+      "  _FilterDatabase is scoped to its sheet and hidden",
+      /_xlnm\._FilterDatabase" localSheetId="0" hidden="1"/.test(workbookXml),
+      workbookXml.match(/<definedName[^>]*_FilterDatabase[^>]*>/)?.[0],
+    );
+
+    // The output must still be a readable workbook with the marks and hidden rows intact.
+    const reread = await loadWorkbook(patched);
+    eq("  the patched file still opens", reread.parsed.rows.length, 2);
+    eq("  sheets are intact", reread.workbook.worksheets.map((w) => w.name).includes(CHANGES_SHEET), true);
+    const stillHidden = reread.sheet.getRows(1, reread.sheet.rowCount)?.filter((r) => r.hidden).length ?? 0;
+    eq("  hidden rows are still hidden", stillHidden, 1);
+    let reds = 0;
+    for (let r = 1; r <= reread.sheet.rowCount; r += 1)
+      for (let c = 1; c <= reread.sheet.columnCount; c += 1)
+        if (reread.sheet.getCell(r, c).font?.color?.argb === RED) reds += 1;
+    eq("  the mark survived the patch", reds, 1);
+  }
+
+  {
+    // A source with no applied filter must not gain one.
+    const buffer = await buildWorkbookBuffer([base]);
+    eq("a source without criteria yields no state", extractFilterState(buffer, "Summary Table"), null);
+  }
+
+  {
+    // Anything unexpected must return the input untouched rather than risk a corrupt file.
+    const junk = new Uint8Array([1, 2, 3, 4, 5]);
+    const state = { autoFilter: '<autoFilter ref="A1:B2"/>', filterMode: true };
+    eq(
+      "a non-zip input is returned untouched",
+      Buffer.from(applyFilterState(junk, "Summary Table", state)).equals(Buffer.from(junk)),
+      true,
+    );
+    const good = await buildWorkbookBuffer([base]);
+    eq(
+      "an unknown sheet name leaves the file untouched",
+      Buffer.from(applyFilterState(good, "No Such Sheet", state)).equals(good),
+      true,
     );
   }
 

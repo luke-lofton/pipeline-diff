@@ -1,6 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { compareSheets } from "../src/lib/compare";
-import { RED } from "../src/lib/mark";
+import { applyDiff, RED } from "../src/lib/mark";
+import { applyFilterState, extractFilterState } from "../src/lib/preserve-filter";
 import { loadWorkbook } from "../src/lib/workbook";
 
 /**
@@ -16,18 +17,20 @@ import { loadWorkbook } from "../src/lib/workbook";
  * listed rather than treated as failures. A *missing* mark is a real failure.
  */
 
-const [previousPath, currentPath] = process.argv.slice(2);
+const [previousPath, currentPath, outputPath] = process.argv.slice(2);
 
 if (!previousPath || !currentPath) {
   console.error(
-    'usage: npm run smoke -- "<last week.xlsx>" "<this week.xlsx>"\n' +
-      "  Both files stay outside the repo; nothing is copied in.",
+    'usage: npm run smoke -- "<last week.xlsx>" "<this week.xlsx>" ["<output.xlsx>"]\n' +
+      "  Both inputs stay outside the repo; nothing is copied in.\n" +
+      "  Pass an output path to write the marked workbook, exactly as the app would.",
   );
   process.exit(2);
 }
 
+const currentBytes = await readFile(currentPath);
 const previous = await loadWorkbook(await readFile(previousPath));
-const current = await loadWorkbook(await readFile(currentPath));
+const current = await loadWorkbook(currentBytes);
 const diff = compareSheets(previous.parsed, current.parsed);
 
 // The red font already in this week's file is the manual pass, done by hand.
@@ -89,6 +92,24 @@ if (diff.newSites.length > 0) {
 if (diff.removedSites.length > 0) {
   console.log("\nRemoved sites:");
   for (const site of diff.removedSites) console.log(`  ${site.storeName} (${site.address})`);
+}
+
+if (outputPath) {
+  // Mirrors src/lib/run.ts exactly, so what is written here is what the app downloads.
+  applyDiff(current.workbook, current.sheet, diff, {
+    previousName: previousPath.split(/[\\/]/).pop() ?? previousPath,
+    currentName: currentPath.split(/[\\/]/).pop() ?? currentPath,
+  });
+  const written = await current.workbook.xlsx.writeBuffer();
+  const filter = extractFilterState(currentBytes, current.sheet.name);
+  const bytes = filter
+    ? applyFilterState(new Uint8Array(written as ArrayBuffer), current.sheet.name, filter)
+    : new Uint8Array(written as ArrayBuffer);
+  await writeFile(outputPath, bytes);
+  console.log(
+    `\nwrote ${outputPath} (${(bytes.byteLength / 1024).toFixed(0)} KB)` +
+      `\n  autofilter criteria carried across: ${filter ? "yes" : "no (source had none applied)"}`,
+  );
 }
 
 console.log(

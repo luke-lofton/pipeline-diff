@@ -4,6 +4,48 @@ ADR-lite. Newest first. What was decided, why, and what was rejected.
 
 ---
 
+## 2026-08-17 (later) — Reversed: the autofilter criteria ARE carried across
+
+**Supersedes "Accepting the loss of autofilter criteria" below.**
+
+**Decision:** copy the `<autoFilter>` criteria and `filterMode` from the source workbook into
+ExcelJS's output at the XML level, in `src/lib/preserve-filter.ts`.
+
+**Why the reversal:** the earlier decision rested on *"there is no way to verify the absence of
+a repair prompt from here."* That stopped being true the moment Luke started opening the output
+every week and reporting back — the risk I was avoiding became a two-minute check by the person
+who already has the file open. The cost I had waved off was also real and recurring: without the
+criteria Excel does not offer the filtered-out value in the dropdown, so every week meant select
+all → unhide → re-filter, on a tool whose entire purpose is removing recurring steps.
+
+**What made it safe enough to attempt:**
+
+- **Schema order is respected.** `sheetPr` is inserted as the first child of `worksheet`;
+  `autoFilter` is replaced in the position ExcelJS already emits it, between `sheetData` and
+  `mergeCells`. Verified on real output: `sheetPr → dimension → sheetViews → sheetFormatPr →
+  cols → sheetData → autoFilter → mergeCells → pageMargins → pageSetup`.
+- **Namespaced attributes are stripped.** The source `autoFilter` carries `xr:uid`, whose prefix
+  is declared only on the *source* worksheet root. Copying it verbatim into ExcelJS's root would
+  produce XML Excel refuses to open — the exact repair prompt being avoided. Nothing the filter
+  needs is namespaced. A check asserts every prefix used in the output sheet is declared.
+- **`_xlnm._FilterDatabase` is re-scoped.** ExcelJS drops its `localSheetId` and `hidden`
+  attributes, leaving what reads as a stray workbook-level name; both are restored, with the
+  index computed rather than assumed.
+- **It fails closed.** Any unexpected input — not a zip, unknown sheet, missing element — returns
+  the untouched bytes. A workbook without a funnel icon beats one Excel offers to repair.
+
+**Verified:** 85 checks pass, including a fixture whose filter markup is hand-written rather than
+produced by this code, so the round trip tests the app instead of agreeing with itself. On the
+real pair: zip intact, every XML part parses, all five criteria carried across, `filterMode`
+restored, zero undeclared prefixes, 0 changed values, 0 changed number formats, all 43 hidden
+rows identical, marks intact. The browser build produces byte-identical sheet XML to Node.
+
+**The lesson worth keeping:** a risk assessment has inputs, and *"I can't test this"* is an input
+that changes the moment someone who can test it is in the loop. Re-examine the reasoning when the
+situation shifts rather than treating the earlier conclusion as settled.
+
+---
+
 ## 2026-08-17 — Everything runs in the browser; nothing is uploaded
 
 **Decision:** the app is a static page. Both workbooks are read, compared and written entirely
@@ -100,6 +142,9 @@ that fails invisibly.
 ---
 
 ## 2026-08-17 — Accepting the loss of autofilter criteria, having checked what it costs
+
+> ⚠️ **SUPERSEDED the same day** by the reversal at the top of this file. Kept for the
+> reasoning, and because the way it went wrong is instructive.
 
 **Decision:** let ExcelJS drop the sheet's active-filter definition rather than patching the
 xlsx XML to restore it.

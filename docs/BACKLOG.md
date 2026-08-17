@@ -13,6 +13,10 @@ constraints, framing, Someday-with-a-reason, and the do-not-build list.
   See `DECISIONS.md`.
 - **Never assign `cell.font` in ExcelJS.** Always replace `cell.style`. This is enforced by a
   verify check; if that check is ever removed, this bug returns silently.
+- **The XML patching in `preserve-filter.ts` must keep failing closed.** It hand-edits the
+  worksheet XML, where a wrong element order or an undeclared namespace prefix makes Excel offer
+  to repair a workbook that goes to corporate. Never let it throw or emit a partial patch — an
+  untouched output is always the correct fallback.
 - **The `Summary Table` sheet in the output must differ from this week's input only by red
   marks.** It is the sheet that goes to corporate.
 
@@ -40,11 +44,6 @@ constraints, framing, Someday-with-a-reason, and the do-not-build list.
 - **Days-moved severity.** The summary sheet reports days moved; colour-coding large slips
   differently was considered and left out because red is the established convention and a
   second colour dilutes it.
-- **Restore the autofilter criteria in the output.** Hidden rows already stay hidden, so the
-  report is correct; what is missing is the funnel icon and the stored filter criteria. Doing it
-  means patching the xlsx XML after ExcelJS writes, and getting element order wrong produces an
-  Excel repair prompt — worse than the thing being fixed. Only worth it with a real Excel open
-  as the test. See `DECISIONS.md`.
 - **Store-name rename handling.** A renamed site currently reads as one removal plus one
   addition. Visible on the summary sheet rather than silent, so it is not urgent. A fuzzy
   match would risk pairing genuinely different sites, which is worse.

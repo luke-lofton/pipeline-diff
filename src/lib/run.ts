@@ -1,5 +1,6 @@
 import { compareSheets } from "./compare";
 import { applyDiff, outputFilename } from "./mark";
+import { applyFilterState, extractFilterState } from "./preserve-filter";
 import { loadWorkbook } from "./workbook";
 import { PipelineDiffError, type DiffResult } from "./types";
 
@@ -37,7 +38,20 @@ export async function runComparison(
         previousName: previousFile.name,
         currentName: currentFile.name,
       });
-      const data = await current.workbook.xlsx.writeBuffer();
+      const written = await current.workbook.xlsx.writeBuffer();
+
+      // ExcelJS has no API for filter criteria, so they are copied across at the XML level.
+      // Best-effort: if the source has no applied filter, or anything looks unexpected, the
+      // untouched output is used. See preserve-filter.ts.
+      const filter = extractFilterState(currentBuffer, current.sheet.name);
+      const bytes = filter
+        ? applyFilterState(written, current.sheet.name, filter)
+        : new Uint8Array(written as ArrayBuffer);
+
+      // Copy into a plain ArrayBuffer: fflate's view may sit on a larger backing buffer.
+      const data = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(data).set(bytes);
+
       return new Blob([data], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });

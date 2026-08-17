@@ -33,10 +33,24 @@ rather than a schedule change, so it is reported but not marked red.
 | | |
 |---|---|
 | `npm run dev` | Run it |
-| `npm run verify` | 67 checks over synthetic fixtures — run this after any change to the rules |
+| `npm run verify` | 85 checks over synthetic fixtures — run this after any change to the rules |
 | `npm run typecheck` | TypeScript |
 | `npm run build` | Static export into `out/` |
-| `npm run smoke -- "<last week.xlsx>" "<this week.xlsx>"` | Compare against two real files and report any disagreement with the red marks already in them |
+| `npm run smoke -- "<last week.xlsx>" "<this week.xlsx>" ["<out.xlsx>"]` | Compare two real files and report any disagreement with the red marks already in them. Add an output path to write the marked workbook. |
+
+## What the output keeps
+
+A copy of this week's workbook: same values, number formats, fonts, merges, frozen panes, column
+widths, row heights and hidden rows — plus the red marks and a `Changes` sheet.
+
+The sheet's **autofilter is carried across too** (criteria, `filterMode`, and the sheet-scoped
+`_xlnm._FilterDatabase` name). ExcelJS drops these, so they are patched back into the XML after
+it writes — see `src/lib/preserve-filter.ts`. That code hand-edits worksheet XML, where a wrong
+element order or an undeclared namespace prefix makes Excel offer to *repair* the file, so it
+**fails closed**: anything unexpected and the untouched output is used instead. Do not loosen
+that.
+
+Printer settings (`printerSettings1.bin`) are not preserved; page orientation and margins are.
 
 ## A warning worth keeping
 

@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 
 /**
  * Synthetic workbooks shaped like the real weekly report.
@@ -103,6 +104,11 @@ export interface BuildOptions {
   sheetName?: string;
   /** Insert a leading title row, so header detection is exercised rather than assumed. */
   extraTitleRow?: boolean;
+  /**
+   * Write a real applied filter on Development Status, listing the values kept visible —
+   * mirroring the live report, which filters `Open (Archive)` stores out.
+   */
+  appliedFilter?: string[];
 }
 
 export async function buildWorkbookBuffer(
@@ -159,5 +165,67 @@ export async function buildWorkbookBuffer(
 
   sheet.views = [{ state: "frozen", ySplit: headerRow.number }];
   const out = await workbook.xlsx.writeBuffer();
-  return Buffer.from(out);
+  const buffer = Buffer.from(out);
+
+  return options.appliedFilter
+    ? injectAppliedFilter(buffer, headerRow.number, sheet.rowCount, options.appliedFilter)
+    : buffer;
+}
+
+/**
+ * Hand-write an applied autofilter into a fixture.
+ *
+ * ExcelJS cannot express filter criteria, so the markup is written literally here — deliberately
+ * NOT by reusing the app's own preserve-filter code, so the round-trip check is testing the app
+ * rather than agreeing with itself. It mirrors what real Excel emits, including a namespaced
+ * `xr:uid` attribute whose prefix is declared only on the source root: copying that across
+ * verbatim would produce a workbook Excel offers to repair, so the app has to drop it.
+ */
+function injectAppliedFilter(
+  buffer: Buffer,
+  headerRowNumber: number,
+  lastRow: number,
+  criteria: string[],
+): Buffer {
+  const files = unzipSync(new Uint8Array(buffer));
+  const path = "xl/worksheets/sheet1.xml";
+  let xml = strFromU8(files[path]);
+
+  const filters = criteria.map((value) => `<filter val="${value}"/>`).join("");
+  const autoFilter =
+    `<autoFilter ref="A${headerRowNumber}:R${lastRow}" xr:uid="{00000000-0009-0000-0000-000000000000}">` +
+    `<filterColumn colId="6"><filters>${filters}</filters></filterColumn>` +
+    `</autoFilter>`;
+
+  const existing = /<autoFilter\b[^>]*(?:\/>|>[\s\S]*?<\/autoFilter>)/.exec(xml);
+  if (existing) xml = xml.replace(existing[0], autoFilter);
+  else xml = xml.replace("</sheetData>", `</sheetData>${autoFilter}`);
+
+  const root = /<worksheet\b[^>]*>/.exec(xml)!;
+  // Declare the prefix on the root, exactly as Excel does, so the fixture itself is valid.
+  const rootWithNs = root[0].includes("xmlns:xr=")
+    ? root[0]
+    : root[0].replace(
+        /^<worksheet\b/,
+        '<worksheet xmlns:xr="http://schemas.microsoft.com/office/spreadsheetml/2014/revision"',
+      );
+  xml = xml.replace(root[0], `${rootWithNs}<sheetPr filterMode="1"/>`);
+
+  files[path] = strToU8(xml);
+
+  // Real Excel also writes a sheet-scoped, hidden `_xlnm._FilterDatabase` name alongside an
+  // applied filter. ExcelJS carries the name across but drops both attributes, so the fixture
+  // needs it for that repair path to be exercised at all.
+  const workbookPath = "xl/workbook.xml";
+  const workbookXml = strFromU8(files[workbookPath]);
+  if (!workbookXml.includes("_xlnm._FilterDatabase")) {
+    const definedNames =
+      `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">` +
+      `'Summary Table'!$A$${headerRowNumber}:$R$${lastRow}</definedName></definedNames>`;
+    files[workbookPath] = strToU8(
+      workbookXml.replace("</sheets>", `</sheets>${definedNames}`),
+    );
+  }
+
+  return Buffer.from(zipSync(files, { level: 6 }));
 }
