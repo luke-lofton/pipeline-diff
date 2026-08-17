@@ -15,9 +15,9 @@ function Panel({
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-card">
-      <header className="px-5 pb-3 pt-4">
+      <header className="px-4 pb-3 pt-4 sm:px-5">
         <div className="flex items-baseline gap-2">
-          <h3 className="text-[13px] font-semibold tracking-tight text-ink">{title}</h3>
+          <h3 className="font-display text-[13px] font-semibold tracking-tight text-ink">{title}</h3>
           {count !== undefined ? (
             <span className="tnum text-[11px] font-medium text-faint">{count}</span>
           ) : null}
@@ -29,26 +29,39 @@ function Panel({
   );
 }
 
-/** Shared column template so dates line up down the whole list, not just within a site. */
-const ROW = "grid grid-cols-[minmax(0,1fr)_auto_0.9rem_auto_2.75rem] items-baseline gap-x-3";
-
+/**
+ * A change reads as one phrase: field, old date, new date, movement.
+ *
+ * Stretching the label and the dates to opposite edges of the card opened a wide gap between
+ * things that belong together, which is most of what made the list feel empty. From `sm` up the
+ * label takes a fixed column and the dates sit immediately after it, so each row is a compact
+ * group and the dates still align down the whole list. Below `sm` the label flexes instead,
+ * because at phone width there is no gap to open.
+ */
 function ChangeRow({ change }: { change: DateChange }) {
   return (
-    <div className={`${ROW} py-[7px] pl-5 pr-5 text-sm`}>
-      <div className="truncate text-muted">
+    <div className="flex items-baseline gap-x-3 py-[5px] pl-4 pr-4 text-sm sm:pl-5 sm:pr-5">
+      <div className="min-w-0 flex-1 truncate text-muted sm:w-52 sm:flex-none">
         {change.columnLabel}
+        {/* Hidden at phone width: the "(blank)" on one side of the arrow already says this, and
+            keeping it would truncate the field name it is annotating. */}
         {change.kind === "scheduled" ? (
-          <> <span className="text-xs text-faint">newly scheduled</span></>
+          <> <span className="hidden text-xs text-faint sm:inline">newly scheduled</span></>
         ) : null}
         {change.kind === "cleared" ? (
-          <> <span className="text-xs text-faint">date removed</span></>
+          <> <span className="hidden text-xs text-faint sm:inline">date removed</span></>
         ) : null}
       </div>
-      <div className="tnum text-faint">{change.beforeText}</div>
-      <div aria-hidden className="text-center text-faint">→</div>
-      <div className="tnum font-medium text-mark">{change.afterText}</div>
-      <div className="tnum text-right text-xs text-muted">
-        {change.daysMoved === null ? "" : `${change.daysMoved > 0 ? "+" : ""}${change.daysMoved}d`}
+      {/* Tighter at phone width, where the cluster would otherwise squeeze the label to nothing. */}
+      <div className="tnum flex shrink-0 items-baseline gap-x-1.5 text-[13px] sm:gap-x-2 sm:text-sm">
+        <span className="w-16 text-right text-faint sm:w-[4.9rem]">{change.beforeText}</span>
+        <span aria-hidden className="text-faint">→</span>
+        <span className="w-16 font-medium text-mark sm:w-[4.9rem]">{change.afterText}</span>
+        <span className="w-7 text-right text-[11px] text-muted sm:w-9 sm:text-xs">
+          {change.daysMoved === null
+            ? ""
+            : `${change.daysMoved > 0 ? "+" : ""}${change.daysMoved}d`}
+        </span>
       </div>
     </div>
   );
@@ -58,9 +71,9 @@ function ChangeRow({ change }: { change: DateChange }) {
 function SiteGroup({ changes }: { changes: DateChange[] }) {
   const { storeName, standNumber } = changes[0];
   return (
-    <div className="border-t border-hairline py-2.5 first:border-t-0">
-      <div className="flex items-baseline justify-between gap-3 px-5 pb-1">
-        <h4 className="truncate text-sm font-semibold tracking-tight text-ink">{storeName}</h4>
+    <div className="border-t border-hairline py-2 first:border-t-0">
+      <div className="flex items-baseline justify-between gap-3 px-4 pb-0.5 sm:px-5">
+        <h4 className="truncate font-display text-sm font-semibold tracking-tight text-ink">{storeName}</h4>
         {standNumber ? (
           <span className="tnum shrink-0 text-xs text-faint">Stand {standNumber}</span>
         ) : null}
@@ -78,7 +91,7 @@ function SiteRows({ sites }: { sites: SiteListing[] }) {
       {sites.map((site) => (
         <li
           key={site.key}
-          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-t border-hairline px-5 py-2.5"
+          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-t border-hairline px-4 py-2.5 sm:px-5"
         >
           <span className="text-sm text-ink">{site.storeName}</span>
           <span className="text-xs text-muted">
@@ -109,7 +122,7 @@ export function Results({ diff }: { diff: DiffResult }) {
         note="These are the cells marked red in the output."
       >
         {marked.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-muted">
+          <p className="px-4 pb-5 text-sm text-muted sm:px-5">
             No key dates changed between these two files.
           </p>
         ) : (
@@ -131,7 +144,7 @@ export function Results({ diff }: { diff: DiffResult }) {
             {notes.map((change) => (
               <div
                 key={`${change.key}-${change.column}`}
-                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-t border-hairline px-5 py-2.5"
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-t border-hairline px-4 py-2.5 sm:px-5"
               >
                 <span className="text-sm text-ink">{change.storeName}</span>
                 <span className="tnum text-xs text-muted">

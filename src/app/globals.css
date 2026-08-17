@@ -3,59 +3,66 @@
 @tailwind utilities;
 
 /*
- * Warm, quiet neutrals so the one loud colour in the app can mean something. Red is reserved
- * for changed dates — it is the output of the tool — so the accent is a calm teal that never
- * competes with it.
+ * Near-neutral ground, white surfaces.
+ *
+ * The first palette used a warm cream ground (#f7f4ef) with off-white cards, and it read as
+ * yellowed and dated rather than cosy — the same failure mode warm beige grounds have caused
+ * before. Warmth now comes from a barely-there cast in the greys, and the contrast between a
+ * light ground and genuinely white cards does the work instead. Red stays the only saturated
+ * colour in the interface, because it is the output of the tool.
  */
 :root {
-  --canvas: #f7f4ef;
-  --surface: #fffefb;
-  --sunken: #f1ece4;
-  --ink: #1e1c19;
-  --muted: #6d6558;
-  --faint: #787060;
-  --line: #e4ddd2;
-  --accent: #2c6b66;
-  --accent-soft: #dceae8;
-  --mark: #c62f22;
-  --mark-soft: #fbe9e6;
-  --hairline: #ece6dc;
-  --shadow: 0 1px 2px rgb(28 22 12 / 0.04), 0 4px 16px -8px rgb(28 22 12 / 0.08);
+  --canvas: #f4f4f2;
+  --surface: #ffffff;
+  --sunken: #eeeeeb;
+  --ink: #191918;
+  --muted: #5f5f5a;
+  --faint: #73736c;
+  --line: #e3e3df;
+  --hairline: #ebebe7;
+  --accent: #15706a;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3f0ee;
+  --mark: #c1291c;
+  --mark-soft: #fdecea;
+  --shadow: 0 1px 2px rgb(20 20 18 / 0.05), 0 6px 20px -10px rgb(20 20 18 / 0.12);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --canvas: #14130f;
-  --surface: #1d1b17;
-  --sunken: #24211c;
-  --ink: #f1ece3;
-  --muted: #a49b8b;
-  --faint: #918879;
-  --line: #302c25;
-  --accent: #6fb3ac;
-  --accent-soft: #1e2f2d;
+  --canvas: #121211;
+  --surface: #1b1b1a;
+  --sunken: #232322;
+  --ink: #f0f0ed;
+  --muted: #a3a39c;
+  --faint: #8d8d85;
+  --line: #2e2e2c;
+  --hairline: #292927;
+  --accent: #5fb3ab;
+  --accent-ink: #0c1f1d;
+  --accent-soft: #17302e;
   --mark: #ff7d6e;
-  --mark-soft: #35201d;
-  --hairline: #2a2620;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -8px rgb(0 0 0 / 0.5);
+  --mark-soft: #33201d;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px -10px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --canvas: #14130f;
-    --surface: #1d1b17;
-    --sunken: #24211c;
-    --ink: #f1ece3;
-    --muted: #a49b8b;
-    --faint: #918879;
-    --line: #302c25;
-    --accent: #6fb3ac;
-    --accent-soft: #1e2f2d;
+    --canvas: #121211;
+    --surface: #1b1b1a;
+    --sunken: #232322;
+    --ink: #f0f0ed;
+    --muted: #a3a39c;
+    --faint: #8d8d85;
+    --line: #2e2e2c;
+    --hairline: #292927;
+    --accent: #5fb3ab;
+    --accent-ink: #0c1f1d;
+    --accent-soft: #17302e;
     --mark: #ff7d6e;
-    --mark-soft: #35201d;
-    --hairline: #2a2620;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -8px rgb(0 0 0 / 0.5);
+    --mark-soft: #33201d;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px -10px rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
 }
@@ -64,11 +71,13 @@ body {
   background: var(--canvas);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 /* Tabular figures everywhere dates and counts are compared by eye. */
 .tnum {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -105,7 +105,7 @@ export default function Page() {
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-20 border-b border-hairline bg-canvas/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-5 sm:px-8">
-          <h1 className="flex items-center gap-2.5 text-[13px] font-semibold tracking-tight text-ink">
+          <h1 className="flex items-center gap-2.5 font-display text-[13px] font-semibold tracking-tight text-ink">
             <Brand />
             Pipeline Diff
           </h1>
@@ -118,7 +118,7 @@ export default function Page() {
           <section className="mb-4">
             {!done ? (
               <div className="mb-5">
-                <h2 className="text-[26px] font-semibold leading-tight tracking-tight text-ink">
+                <h2 className="font-display text-[27px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
                   Compare two weeks
                 </h2>
                 <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted">
@@ -182,6 +182,7 @@ export default function Page() {
               currentFile={currentFile}
               diff={state.outcome.diff}
               onChangeFiles={() => setPickingFiles((open) => !open)}
+              filesVisible={pickingFiles}
             />
 
             <Results diff={state.outcome.diff} />
@@ -196,7 +197,7 @@ export default function Page() {
                   type="button"
                   onClick={download}
                   disabled={saving}
-                  className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                  className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                   style={{ ["--tw-ring-offset-color" as string]: "var(--surface)" }}
                 >
                   {saving ? "Building the file…" : "Download marked workbook"}
