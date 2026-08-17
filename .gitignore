@@ -1,0 +1,14 @@
+# Work data never belongs in this repo. See docs/BACKLOG.md.
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+.env*
+!.env.example
