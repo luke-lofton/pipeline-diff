@@ -4,66 +4,37 @@ import type { DateChange, DiffResult, SiteListing } from "@/lib/types";
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
-/** Section shell. One hairline card, no nested boxes — the content does the structuring. */
+/** Section shell. One hairline card — the content does the structuring, not nested boxes. */
 function Panel({
-  title, note, children,
+  title, count, note, children,
 }: {
   title: string;
+  count?: number;
   note?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-card">
       <header className="px-5 pb-3 pt-4">
-        <h3 className="text-[13px] font-semibold tracking-tight text-ink">{title}</h3>
-        {note ? <p className="mt-1 text-xs leading-relaxed text-muted">{note}</p> : null}
+        <div className="flex items-baseline gap-2">
+          <h3 className="text-[13px] font-semibold tracking-tight text-ink">{title}</h3>
+          {count !== undefined ? (
+            <span className="tnum text-[11px] font-medium text-faint">{count}</span>
+          ) : null}
+        </div>
+        {note ? <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted">{note}</p> : null}
       </header>
       {children}
     </section>
   );
 }
 
-/**
- * Summary figures as one strip rather than four cards.
- *
- * The count of changed dates is the number that matters, so it carries the emphasis and the
- * colour; the rest are context and stay quiet.
- */
-function Summary({ marked, sites, compared, newSites }: {
-  marked: number; sites: number; compared: number; newSites: number;
-}) {
-  const rest = [
-    { value: sites, label: plural(sites, "site affected", "sites affected") },
-    { value: compared, label: "sites compared" },
-    { value: newSites, label: plural(newSites, "new site", "new sites") },
-  ];
-  return (
-    <div className="flex flex-wrap items-end gap-x-8 gap-y-4 rounded-2xl border border-hairline bg-surface px-5 py-4 shadow-card">
-      <div>
-        <div className="tnum text-[32px] font-semibold leading-none tracking-tight text-mark">
-          {marked}
-        </div>
-        <div className="mt-1.5 text-xs text-muted">
-          {plural(marked, "date changed", "dates changed")}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-end gap-x-7 gap-y-3">
-        {rest.map((stat) => (
-          <div key={stat.label}>
-            <div className="tnum text-xl font-medium leading-none text-ink">{stat.value}</div>
-            <div className="mt-1.5 text-xs text-muted">{stat.label}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const ROW = "grid grid-cols-[minmax(0,1fr)_auto_auto_auto_2.75rem] items-baseline gap-x-3";
+/** Shared column template so dates line up down the whole list, not just within a site. */
+const ROW = "grid grid-cols-[minmax(0,1fr)_auto_0.9rem_auto_2.75rem] items-baseline gap-x-3";
 
 function ChangeRow({ change }: { change: DateChange }) {
   return (
-    <div className={`${ROW} px-5 py-[7px] text-sm`}>
+    <div className={`${ROW} py-[7px] pl-5 pr-5 text-sm`}>
       <div className="truncate text-muted">
         {change.columnLabel}
         {change.kind === "scheduled" ? (
@@ -74,7 +45,7 @@ function ChangeRow({ change }: { change: DateChange }) {
         ) : null}
       </div>
       <div className="tnum text-faint">{change.beforeText}</div>
-      <div aria-hidden className="text-faint">→</div>
+      <div aria-hidden className="text-center text-faint">→</div>
       <div className="tnum font-medium text-mark">{change.afterText}</div>
       <div className="tnum text-right text-xs text-muted">
         {change.daysMoved === null ? "" : `${change.daysMoved > 0 ? "+" : ""}${change.daysMoved}d`}
@@ -83,12 +54,12 @@ function ChangeRow({ change }: { change: DateChange }) {
   );
 }
 
-/** One site's changes, so a whole-schedule shift reads as a single event. */
+/** One site's changes, so a whole-schedule shift reads as a single event rather than four. */
 function SiteGroup({ changes }: { changes: DateChange[] }) {
   const { storeName, standNumber } = changes[0];
   return (
-    <div className="border-t border-hairline pb-1.5 pt-2.5 first:border-t-0">
-      <div className="flex items-baseline justify-between gap-3 px-5 pb-0.5">
+    <div className="border-t border-hairline py-2.5 first:border-t-0">
+      <div className="flex items-baseline justify-between gap-3 px-5 pb-1">
         <h4 className="truncate text-sm font-semibold tracking-tight text-ink">{storeName}</h4>
         {standNumber ? (
           <span className="tnum shrink-0 text-xs text-faint">Stand {standNumber}</span>
@@ -132,14 +103,11 @@ export function Results({ diff }: { diff: DiffResult }) {
 
   return (
     <div className="space-y-4">
-      <Summary
-        marked={marked.length}
-        sites={bySite.size}
-        compared={diff.counts.sitesCompared}
-        newSites={diff.newSites.length}
-      />
-
-      <Panel title="Dates that moved" note="These are the cells marked red in the output.">
+      <Panel
+        title="Dates that moved"
+        count={marked.length || undefined}
+        note="These are the cells marked red in the output."
+      >
         {marked.length === 0 ? (
           <p className="px-5 pb-5 text-sm text-muted">
             No key dates changed between these two files.
@@ -156,6 +124,7 @@ export function Results({ diff }: { diff: DiffResult }) {
       {notes.length > 0 ? (
         <Panel
           title="Build method notes"
+          count={notes.length}
           note="Not schedule changes, so not marked red. An N/A building drop means a stick build rather than modular."
         >
           <div className="pb-1">
@@ -177,6 +146,7 @@ export function Results({ diff }: { diff: DiffResult }) {
       {diff.newSites.length > 0 ? (
         <Panel
           title={plural(diff.newSites.length, "New site", "New sites")}
+          count={diff.newSites.length}
           note="Not on last week's file, so nothing is marked — there is no previous date to compare."
         >
           <SiteRows sites={diff.newSites} />
@@ -184,7 +154,11 @@ export function Results({ diff }: { diff: DiffResult }) {
       ) : null}
 
       {diff.removedSites.length > 0 ? (
-        <Panel title="No longer on the file" note="On last week's file but not this week's.">
+        <Panel
+          title="No longer on the file"
+          count={diff.removedSites.length}
+          note="On last week's file but not this week's."
+        >
           <SiteRows sites={diff.removedSites} />
         </Panel>
       ) : null}

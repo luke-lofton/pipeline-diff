@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Brand } from "@/components/Brand";
+import { ComparisonBar } from "@/components/ComparisonBar";
 import { FileDrop } from "@/components/FileDrop";
 import { Results } from "@/components/Results";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -18,6 +20,7 @@ export default function Page() {
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [state, setState] = useState<State>({ status: "idle" });
   const [saving, setSaving] = useState(false);
+  const [pickingFiles, setPickingFiles] = useState(true);
 
   /**
    * Dropping the weeks in the wrong zones inverts every change, and the result looks entirely
@@ -47,10 +50,14 @@ export default function Page() {
 
     runComparison(previousFile, currentFile)
       .then((outcome) => {
-        if (!cancelled) setState({ status: "done", outcome });
+        if (cancelled) return;
+        setState({ status: "done", outcome });
+        // The zones have done their job; the results are what the page is about now.
+        setPickingFiles(false);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
+        setPickingFiles(true);
         if (error instanceof PipelineDiffError) {
           setState({ status: "error", message: error.message, detail: error.detail });
         } else {
@@ -91,57 +98,75 @@ export default function Page() {
     }
   };
 
+  const done = state.status === "done";
+  const showZones = pickingFiles || !done;
+
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
-      <header className="mb-7 flex items-start justify-between gap-6">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-ink">Pipeline Diff</h1>
-          <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted">
-            Drop in last week&rsquo;s report and this week&rsquo;s. Every key date that moved gets
-            marked in red, with a summary sheet to review before it goes out.
-          </p>
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-20 border-b border-hairline bg-canvas/85 backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-5 sm:px-8">
+          <h1 className="flex items-center gap-2.5 text-[13px] font-semibold tracking-tight text-ink">
+            <Brand />
+            Pipeline Diff
+          </h1>
+          <ThemeToggle />
         </div>
-        <ThemeToggle />
       </header>
 
-      <div className="grid items-stretch gap-3 sm:grid-cols-2">
-        <FileDrop
-          label="Last week"
-          hint="The report you sent out previously"
-          file={previousFile}
-          onPick={setPreviousFile}
-        />
-        <FileDrop
-          label="This week"
-          hint="The report you are about to send"
-          file={currentFile}
-          onPick={setCurrentFile}
-        />
-      </div>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-10 pt-7 sm:px-8">
+        {showZones ? (
+          <section className="mb-4">
+            {!done ? (
+              <div className="mb-5">
+                <h2 className="text-[26px] font-semibold leading-tight tracking-tight text-ink">
+                  Compare two weeks
+                </h2>
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted">
+                  Every key date that moved gets marked in red, with a summary sheet to review
+                  before it goes out.
+                </p>
+              </div>
+            ) : null}
 
-      {looksSwapped ? (
-        <Callout tone="warn" title="These look like they are in the wrong order.">
-          The file in <strong className="font-medium">Last week</strong> is dated later than the one
-          in <strong className="font-medium">This week</strong>, which would report every change
-          backwards. Swap them if that is not deliberate.
-        </Callout>
-      ) : null}
+            <div className="grid items-stretch gap-3 sm:grid-cols-2">
+              <FileDrop
+                label="Last week"
+                hint="The report you sent out previously"
+                file={previousFile}
+                onPick={setPreviousFile}
+              />
+              <FileDrop
+                label="This week"
+                hint="The report you are about to send"
+                file={currentFile}
+                onPick={setCurrentFile}
+              />
+            </div>
 
-      {sameFile ? (
-        <Callout tone="warn" title="Both zones have the same file.">
-          Nothing will show as changed until two different weeks are loaded.
-        </Callout>
-      ) : null}
+            {!previousFile && !currentFile ? (
+              <p className="mt-4 text-xs text-faint">
+                Both files stay on this machine. Nothing is uploaded.
+              </p>
+            ) : null}
+          </section>
+        ) : null}
 
-      <div className="mt-4">
-        {state.status === "idle" && !previousFile && !currentFile ? (
-          <p className="py-6 text-center text-xs text-faint">
-            Both files stay on this machine. Nothing is uploaded.
-          </p>
+        {looksSwapped ? (
+          <Callout tone="warn" title="These look like they are in the wrong order.">
+            The file in <strong className="font-medium">Last week</strong> is dated later than the
+            one in <strong className="font-medium">This week</strong>, which would report every
+            change backwards. Swap them if that is not deliberate.
+          </Callout>
+        ) : null}
+
+        {sameFile ? (
+          <Callout tone="warn" title="Both zones have the same file.">
+            Nothing will show as changed until two different weeks are loaded.
+          </Callout>
         ) : null}
 
         {state.status === "working" ? (
-          <p className="py-6 text-center text-sm text-muted">Comparing&hellip;</p>
+          <p className="py-8 text-center text-sm text-muted">Comparing&hellip;</p>
         ) : null}
 
         {state.status === "error" ? (
@@ -150,28 +175,38 @@ export default function Page() {
           </Callout>
         ) : null}
 
-        {state.status === "done" ? (
+        {done && previousFile && currentFile ? (
           <div className="space-y-4">
+            <ComparisonBar
+              previousFile={previousFile}
+              currentFile={currentFile}
+              diff={state.outcome.diff}
+              onChangeFiles={() => setPickingFiles((open) => !open)}
+            />
+
             <Results diff={state.outcome.diff} />
 
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-hairline bg-sunken px-4 py-3.5">
-              <span className="min-w-0 flex-1 break-all text-xs leading-relaxed text-muted">
-                {state.outcome.filename}
-              </span>
-              <button
-                type="button"
-                onClick={download}
-                disabled={saving}
-                className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-card transition-opacity hover:opacity-90 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-                style={{ ["--tw-ring-offset-color" as string]: "var(--sunken)" }}
-              >
-                {saving ? "Building the file…" : "Download marked workbook"}
-              </button>
+            {/* Sticky so the action stays reachable however long the change list runs. */}
+            <div className="sticky bottom-4 z-10 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-hairline bg-surface/90 px-4 py-3 shadow-card backdrop-blur-md">
+                <span className="min-w-0 flex-1 break-all text-xs leading-relaxed text-muted">
+                  {state.outcome.filename}
+                </span>
+                <button
+                  type="button"
+                  onClick={download}
+                  disabled={saving}
+                  className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                  style={{ ["--tw-ring-offset-color" as string]: "var(--surface)" }}
+                >
+                  {saving ? "Building the file…" : "Download marked workbook"}
+                </button>
+              </div>
             </div>
           </div>
         ) : null}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 
@@ -184,7 +219,7 @@ function Callout({
 }) {
   return (
     <div
-      className={`mt-3 rounded-xl border px-4 py-3 ${
+      className={`mb-4 rounded-xl border px-4 py-3 ${
         tone === "error" ? "border-mark/40 bg-mark-soft" : "border-hairline bg-sunken"
       }`}
     >

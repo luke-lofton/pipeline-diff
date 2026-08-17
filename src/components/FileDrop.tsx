@@ -74,7 +74,7 @@ export function FileDrop({ label, hint, file, onPick, disabled }: Props) {
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
           aria-describedby={describedBy}
-          className="flex h-full w-full flex-col items-start gap-1 rounded-2xl px-5 py-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex h-full w-full flex-col items-start gap-1 rounded-2xl px-5 py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
             {label}
@@ -82,19 +82,22 @@ export function FileDrop({ label, hint, file, onPick, disabled }: Props) {
 
           {file ? (
             <>
-              <span className="mt-0.5 line-clamp-2 break-all text-sm font-medium leading-snug text-ink">
+              <span className="mt-1 line-clamp-2 break-all text-sm font-medium leading-snug text-ink">
                 {file.name}
               </span>
-              <span className="tnum mt-auto pt-1 text-xs text-muted">
+              <span className="tnum mt-auto pt-2 text-xs text-muted">
                 {week ? `Week of ${formatWeek(week)}` : `${(file.size / 1024).toFixed(0)} KB`}
               </span>
             </>
           ) : (
             <>
-              <span className="mt-0.5 text-sm font-medium text-ink">Drop the file here</span>
-              <span id={describedBy} className="text-xs text-muted">
+              <span className="mt-4 text-[15px] font-medium leading-snug text-ink">
+                Drop the file here
+              </span>
+              <span id={describedBy} className="mt-0.5 text-xs leading-relaxed text-muted">
                 {hint}
               </span>
+              <span className="mt-auto pt-3 text-xs text-faint">or click to browse</span>
             </>
           )}
         </button>
