@@ -3,66 +3,69 @@
 @tailwind utilities;
 
 /*
- * Near-neutral ground, white surfaces.
+ * Cool neutrals.
  *
- * The first palette used a warm cream ground (#f7f4ef) with off-white cards, and it read as
- * yellowed and dated rather than cosy — the same failure mode warm beige grounds have caused
- * before. Warmth now comes from a barely-there cast in the greys, and the contrast between a
- * light ground and genuinely white cards does the work instead. Red stays the only saturated
- * colour in the interface, because it is the output of the tool.
+ * Two earlier attempts read as dated for the same reason: the ground was warm. The cream
+ * (#f7f4ef) was obviously so, and the "near-neutral" replacement (#f4f4f2) still had blue as
+ * its lowest channel — white cards on it looked like paper going yellow. Every grey here has
+ * blue as its *highest* channel, so white surfaces sit cleanly on the ground instead of
+ * fighting it.
+ *
+ * Red stays warm on purpose: it is the output of the tool, and against cool greys it now reads
+ * as the only deliberate colour on the page.
  */
 :root {
-  --canvas: #f4f4f2;
+  --canvas: #eef1f6;
   --surface: #ffffff;
-  --sunken: #eeeeeb;
-  --ink: #191918;
-  --muted: #5f5f5a;
-  --faint: #73736c;
-  --line: #e3e3df;
-  --hairline: #ebebe7;
-  --accent: #15706a;
+  --sunken: #e3e8f0;
+  --ink: #0f1620;
+  --muted: #525c6b;
+  --faint: #626c79;
+  --line: #d8dee7;
+  --hairline: #e5eaf1;
+  --accent: #1a56c4;
   --accent-ink: #ffffff;
-  --accent-soft: #e3f0ee;
-  --mark: #c1291c;
-  --mark-soft: #fdecea;
-  --shadow: 0 1px 2px rgb(20 20 18 / 0.05), 0 6px 20px -10px rgb(20 20 18 / 0.12);
+  --accent-soft: #e6edfb;
+  --mark: #d12b1f;
+  --mark-soft: #fdeceb;
+  --shadow: 0 1px 2px rgb(15 22 32 / 0.06), 0 8px 24px -12px rgb(15 22 32 / 0.14);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --canvas: #121211;
-  --surface: #1b1b1a;
-  --sunken: #232322;
-  --ink: #f0f0ed;
-  --muted: #a3a39c;
-  --faint: #8d8d85;
-  --line: #2e2e2c;
-  --hairline: #292927;
-  --accent: #5fb3ab;
-  --accent-ink: #0c1f1d;
-  --accent-soft: #17302e;
-  --mark: #ff7d6e;
-  --mark-soft: #33201d;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px -10px rgb(0 0 0 / 0.6);
+  --canvas: #0c1016;
+  --surface: #141a22;
+  --sunken: #1b222c;
+  --ink: #e9eef5;
+  --muted: #96a1b1;
+  --faint: #818d9d;
+  --line: #242c38;
+  --hairline: #1e2630;
+  --accent: #7cb0ff;
+  --accent-ink: #08121f;
+  --accent-soft: #16233a;
+  --mark: #ff8578;
+  --mark-soft: #2e1a18;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -12px rgb(0 0 0 / 0.7);
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --canvas: #121211;
-    --surface: #1b1b1a;
-    --sunken: #232322;
-    --ink: #f0f0ed;
-    --muted: #a3a39c;
-    --faint: #8d8d85;
-    --line: #2e2e2c;
-    --hairline: #292927;
-    --accent: #5fb3ab;
-    --accent-ink: #0c1f1d;
-    --accent-soft: #17302e;
-    --mark: #ff7d6e;
-    --mark-soft: #33201d;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px -10px rgb(0 0 0 / 0.6);
+    --canvas: #0c1016;
+    --surface: #141a22;
+    --sunken: #1b222c;
+    --ink: #e9eef5;
+    --muted: #96a1b1;
+    --faint: #818d9d;
+    --line: #242c38;
+    --hairline: #1e2630;
+    --accent: #7cb0ff;
+    --accent-ink: #08121f;
+    --accent-soft: #16233a;
+    --mark: #ff8578;
+    --mark-soft: #2e1a18;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -12px rgb(0 0 0 / 0.7);
     color-scheme: dark;
   }
 }

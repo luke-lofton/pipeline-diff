@@ -40,8 +40,8 @@ function Panel({
  */
 function ChangeRow({ change }: { change: DateChange }) {
   return (
-    <div className="flex items-baseline gap-x-3 py-[5px] pl-4 pr-4 text-sm sm:pl-5 sm:pr-5">
-      <div className="min-w-0 flex-1 truncate text-muted sm:w-52 sm:flex-none">
+    <div className="flex items-baseline gap-x-3 py-[5px] pl-4 pr-4 text-sm sm:pl-5 sm:pr-5 lg:gap-x-5">
+      <div className="min-w-0 flex-1 truncate text-muted sm:w-52 sm:flex-none lg:w-64 xl:w-96">
         {change.columnLabel}
         {/* Hidden at phone width: the "(blank)" on one side of the arrow already says this, and
             keeping it would truncate the field name it is annotating. */}
